@@ -523,8 +523,66 @@ function initUpDown() {
   btn.onclick = () => { v = v === 'tw' ? 'us' : 'tw'; apply(v); try { localStorage.setItem('updown', v); } catch (e) { /* ignore */ } };
 }
 
+/* One-click refresh: asks GitHub to run the update workflow, waits for it, then reloads.
+   The site is static, so this needs the visitor's own GitHub token, kept in this browser only. */
+const REPO = 'xpick-ed/stock_analysis', WORKFLOW = 'update.yml';
+function initRefresh() {
+  const btn = $('#refresh'), dlg = $('#rf-dlg'), input = $('#rf-token'), msg = $('#rf-msg');
+  const api = `https://api.github.com/repos/${REPO}/actions/workflows/${WORKFLOW}`;
+  const idle = btn.textContent;
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const getToken = () => { try { return localStorage.getItem('gh_token'); } catch (e) { return null; } };
+  const setToken = t => { try { t ? localStorage.setItem('gh_token', t) : localStorage.removeItem('gh_token'); } catch (e) { /* ignore */ } };
+  const ask = text => { if (text) msg.textContent = text; input.value = ''; dlg.showModal(); };
+  const done = text => { btn.disabled = false; btn.textContent = idle; if (text) $('#stamp').textContent = text; };
+
+  async function run(token) {
+    const headers = { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json' };
+    btn.disabled = true; btn.textContent = '啟動中…';
+    const started = Date.now() - 15000;   // allow for clock skew between this device and GitHub
+    let r;
+    try { r = await fetch(`${api}/dispatches`, { method: 'POST', headers, body: JSON.stringify({ ref: 'main' }) }); }
+    catch (e) { return done('連不上 GitHub，請檢查網路後再試'); }
+    if (r.status !== 204) {
+      done();
+      if (r.status === 401) setToken(null);
+      return ask(r.status === 401 ? '這組權杖無效或已過期，請重新產生一組。'
+        : `GitHub 拒絕了這個請求（${r.status}）。請確認權杖只選了 stock_analysis，且 Actions 權限是 Read and write。`);
+    }
+    btn.textContent = '更新中，約 1 分鐘…';
+    for (let i = 0; i < 60; i++) {          // up to ~8 minutes
+      await sleep(8000);
+      let run;
+      try {
+        const j = await fetch(`${api}/runs?event=workflow_dispatch&per_page=5`, { headers }).then(x => x.json());
+        run = (j.workflow_runs || []).find(w => new Date(w.created_at).getTime() >= started);
+      } catch (e) { continue; }
+      if (!run || run.status !== 'completed') continue;
+      if (run.conclusion !== 'success') return done('更新失敗，請到 GitHub 的 Actions 頁面看原因');
+      btn.textContent = '完成，載入新資料…';
+      const old = D.meta && D.meta.generated;
+      for (let k = 0; k < 15; k++) {        // the new files take a few seconds to reach the web server
+        const m = await fetch(`data/meta.json?t=${Date.now()}`, { cache: 'no-store' }).then(x => x.json()).catch(() => null);
+        if (m && m.generated !== old) break;
+        await sleep(4000);
+      }
+      return location.reload();
+    }
+    done('等太久了，請稍後重新整理頁面');
+  }
+
+  btn.onclick = () => { const t = getToken(); t ? run(t) : ask(); };
+  $('#rf-save').onclick = () => {
+    const t = input.value.trim();
+    if (!t) { msg.textContent = '請先貼上權杖。'; return; }
+    setToken(t); dlg.close(); run(t);
+  };
+  $('#rf-forget').onclick = () => { setToken(null); msg.textContent = '已清除這個瀏覽器裡的權杖。'; };
+}
+
 async function boot() {
   initUpDown();
+  initRefresh();
   try {
     const get = f => fetch(`data/${f}.json`, { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error(`${f}.json ${r.status}`); return r.json(); });
     [D.meta, D.market, D.stocks, D.analysts, D.bt] = await Promise.all(['meta', 'market', 'stocks', 'analysts', 'backtest'].map(get));

@@ -224,3 +224,14 @@ h3 { font-size: 14px; font-weight: 700; margin: 22px 0 6px; color: var(--ink2); 
 .quote { margin: 4px 0 6px; font-size: 13.5px; color: var(--ink2); max-width: 46em; }
 #nav { overflow-x: auto; }
 #nav a { white-space: nowrap; }
+
+/* ---------- one-click refresh ---------- */
+#refresh:disabled { opacity: .7; cursor: progress; }
+#rf-dlg { width: min(520px, calc(100vw - 32px)); border: 1px solid var(--axis); border-radius: 10px; padding: 20px; background: var(--surface); color: var(--ink); }
+#rf-dlg::backdrop { background: rgba(0, 0, 0, .45); }
+#rf-dlg h2 { margin: 0 0 8px; }
+#rf-dlg ol { padding-left: 20px; margin: 8px 0 12px; }
+#rf-dlg li { margin: 4px 0; }
+#rf-token { width: 100%; box-sizing: border-box; font: inherit; padding: 8px 10px; border: 1px solid var(--axis); border-radius: 6px; background: var(--surface); color: var(--ink); }
+.rf-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 4px; }
+@media (max-width: 640px) { .top-meta { flex-wrap: wrap; } }

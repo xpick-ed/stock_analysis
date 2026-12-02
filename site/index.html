@@ -20,6 +20,7 @@
     </nav>
     <div class="top-meta">
       <span id="stamp">載入資料中…</span>
+      <button id="refresh" type="button" title="重新抓資料並重建網站，約一分鐘">立即更新</button>
       <button id="updown" type="button" title="切換漲跌顏色">漲綠跌紅</button>
     </div>
   </div>
@@ -218,6 +219,27 @@
 
   <p id="err" class="err" hidden></p>
 </main>
+
+<dialog id="rf-dlg">
+  <form method="dialog">
+    <h2>設定一鍵更新</h2>
+    <p>更新是由 GitHub 執行的，所以這個瀏覽器需要一組你的 GitHub 權杖才能幫你按下開始。每台裝置只要設定一次。</p>
+    <ol>
+      <li>開啟 <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub 的新增權杖頁面</a>（Fine-grained token）。</li>
+      <li>Repository access 選「Only select repositories」，只勾 <code>stock_analysis</code>。</li>
+      <li>Permissions 裡把「Actions」設為 Read and write，其他都不用開。</li>
+      <li>產生後把權杖貼在下面。</li>
+    </ol>
+    <input id="rf-token" type="password" autocomplete="off" placeholder="github_pat_…" aria-label="GitHub 權杖">
+    <p class="note" id="rf-msg">權杖只存在這個瀏覽器裡，不會上傳到本站或寫進程式碼。</p>
+    <div class="rf-actions">
+      <button type="button" id="rf-save">儲存並更新</button>
+      <button type="button" id="rf-forget">清除已存的權杖</button>
+      <button value="cancel">取消</button>
+    </div>
+    <p class="note">不想存權杖：到 <a href="https://github.com/xpick-ed/stock_analysis/actions/workflows/update.yml" target="_blank" rel="noopener">GitHub 的更新頁面</a>按「Run workflow」，效果一樣。</p>
+  </form>
+</dialog>
 
 <footer class="foot">
   <p>資料來源：Yahoo Finance。本站為個人研究工具，內容不構成投資建議；回測績效不代表未來報酬。</p>
