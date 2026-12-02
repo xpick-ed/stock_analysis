@@ -26,7 +26,7 @@ const state = {
   window: '10y',
   slots: ['mom', 'ew', '6040', 'trend', 'analyst', null],   // strategy id per colour slot
   stock: null,
-  stSort: { k: 'topUp', dir: -1 }, guSort: { k: 'held', dir: -1 }, gyRange: '10', btSort: { k: 'cagr', dir: -1 }, firmSort: { k: 'rank', dir: 1 },
+  stSort: { k: 'topUp', dir: -1 }, guSort: { k: 'held', dir: -1 }, gyRange: '10', alSlots: ['mom', 'upside', 'resid', 'ptrev', 'combo', null], alSort: { k: 'cagr', dir: -1 }, btSort: { k: 'cagr', dir: -1 }, firmSort: { k: 'rank', dir: 1 },
 };
 
 /* ------------------------------------------------------------------ helpers */
@@ -260,6 +260,109 @@ function firmTable() {
 }
 
 /* ------------------------------------------------------------------ gurus (13F) */
+/* ------------------------------------------------------------------ alpha picks */
+const alColor = id => id === 'ew' ? 'var(--bench)' : (i => i < 0 ? null : `var(${SERIES[i]})`)(state.alSlots.indexOf(id));
+const alVal = (s, v) => s.unit === 'num' ? fmt.num(v) : s.unit === 'pct0' ? fmt.pct0(v) : fmt.pct(v);
+
+function renderAlpha() {
+  const al = D.alpha;
+  if (!al) { $('#al-lede').textContent = '目前沒有選股資料，請執行 ./update.sh。'; return; }
+  const S = al.strategies, byId = Object.fromEntries(S.map(s => [s.id, s]));
+  const stock = Object.fromEntries(D.stocks.map(s => [s.t, s]));
+  const beat = S.filter(s => s.excess > 0).length;
+  $('#al-lede').textContent = `十種選股邏輯各自從 ${D.meta.n_stocks} 檔個股裡挑出現在分數最高的 ${al.top} 檔，依 ${al.end} 收盤資料計算。過去 ${al.years} 年照同樣規則每月換股，${S.length} 個策略裡有 ${beat} 個贏過「全部都買」。`;
+
+  const cons = al.consensus.filter(c => c.n >= 3);
+  table($('#al-consensus'), [
+    { k: 't', label: '代號', html: r => `<a class="tk" href="#stock/${r.t}">${r.t}</a>` },
+    { k: 'name', label: '公司', html: r => `<span class="muted">${esc(stock[r.t] ? stock[r.t].name : '')}</span>` },
+    { k: 'n', label: '入選策略數', html: r => `<span class="votes"><span class="vbar" style="width:${r.n / 9 * 100}%"></span></span> <span class="num">${r.n}</span>` },
+    { k: 'by', label: '被哪些策略選中', html: r => r.by.map(id => `<span class="hold">${esc(byId[id].name)}</span>`).join('') + (r.combo ? '<span class="badge">綜合評分前十</span>' : '') },
+    { k: 'm1', label: '近 1 月', r: 1, html: r => delta(stock[r.t] && stock[r.t].m1) },
+    { k: 'y1', label: '近 1 年', r: 1, html: r => delta(stock[r.t] && stock[r.t].y1, 0) },
+  ], cons, { k: null, dir: 1 }, { rerender: () => {} });
+
+  $('#al-picks-note').textContent = `排名每次更新都會重算。標「新」的是 ${al.last_rebalance} 月底還不在名單上的股票。每張卡片右邊的數字是該策略用來排名的分數。`;
+  $('#al-cards').innerHTML = S.map(s => `
+    <div class="card"><h4>${esc(s.name)} <span class="badge">${esc(s.kind)}</span></h4>
+      <p>${esc(s.desc)}</p><p class="rule">規則：${esc(s.rule)}</p>
+      <p>${al.years} 年年化 ${delta(s.metrics.cagr)}，比等權重 ${delta(s.excess)}，最大回撤 ${fmt.pct0(s.metrics.mdd)}</p>
+      <ol class="picks">${s.picks.map(p => `<li><a class="tk" href="#stock/${p.t}">${p.t}</a>
+        <span class="pname">${esc(stock[p.t] ? stock[p.t].name : '')}${p.new ? ' <span class="badge">新</span>' : ''}</span>
+        <span class="num" title="${esc(s.label)}">${alVal(s, p.v)}</span></li>`).join('')}</ol>
+      ${s.picks.length < al.top ? `<p class="muted">目前只有 ${s.picks.length} 檔符合條件。</p>` : ''}</div>`).join('');
+
+  alChips(); alChart(); alTable(); alYears();
+  $('#al-caveats').innerHTML = [
+    `<strong>沒有任何策略能預知哪檔會飆漲。</strong>這些名單是「歷史上這類股票平均表現較好」的統計結果，單一個股、單一月份的結果幾乎是隨機的。看月勝率就知道：最好的策略也只有五成多。`,
+    `<strong>回測績效偏樂觀。</strong>股票池是「今天」的 ${D.meta.n_stocks} 檔大型股，五年前沒人知道它們都會活下來並長大。所以請看「贏過等權重」那一欄，不要看絕對報酬。`,
+    `<strong>五年只涵蓋一種市場環境。</strong>這段期間是 AI 帶動的大型股多頭，動能類策略特別吃香；遇到 2022 年那種急速反轉，它們會跌得比大盤重。`,
+    `<strong>十檔很集中。</strong>名單常擠在同一個產業（例如半導體或能源），一檔出事就影響一成資金。`,
+    `<strong>十個策略都列出來了，包含輸給大盤的。</strong>策略是在看回測結果之前選定的，沒有事後挑選；但參數（90 天、12 個月等）沿用文獻常見設定，仍不保證未來有效。`,
+    `每月最後一個交易日產生訊號，下一個交易日收盤成交，單邊成本 ${al.cost_bps / 100}%；未計稅。本頁不構成投資建議。`,
+  ].map(t => `<li>${t}</li>`).join('');
+}
+
+function alChips() {
+  const full = state.alSlots.every(Boolean);
+  $('#al-chips').innerHTML = `<button type="button" class="chip fixed" aria-pressed="true" tabindex="-1"><span class="key" style="border-color:var(--bench)"></span>股票池等權重</button>` +
+    D.alpha.strategies.map(s => {
+      const c = alColor(s.id);
+      return `<button type="button" class="chip" data-id="${s.id}" aria-pressed="${!!c}"${!c && full ? ' disabled title="最多同時比較 6 個"' : ''}><span class="key"${c ? ` style="border-color:${c}"` : ''}></span>${esc(s.name)}</button>`;
+    }).join('');
+  $('#al-chips').onclick = e => {
+    const b = e.target.closest('.chip[data-id]'); if (!b || b.disabled) return;
+    const id = b.dataset.id, i = state.alSlots.indexOf(id);
+    if (i >= 0) state.alSlots[i] = null; else state.alSlots[state.alSlots.indexOf(null)] = id;
+    alChips(); alChart(); alTable();
+  };
+}
+
+function alChart() {
+  const al = D.alpha, ids = ['ew', ...state.alSlots.filter(Boolean)];
+  const name = id => id === 'ew' ? '股票池等權重' : al.strategies.find(s => s.id === id).name;
+  lineChart($('#al-equity'), {
+    label: '各選股策略資產成長曲線', dates: al.dates, log: true, height: Math.min(380, Math.max(260, innerHeight * 0.45)),
+    series: ids.map(id => ({ name: name(id), color: alColor(id), values: al.equity[id], width: id === 'ew' ? 1.5 : 2 })),
+    fmtY: v => v.toFixed(0), fmtTip: v => v.toFixed(1),
+  });
+}
+
+function alRows() {
+  const al = D.alpha;
+  return [...al.strategies,
+    { id: 'ew', name: '股票池等權重（基準）', kind: '基準', ...al.bench.ew, excess: 0 },
+    { id: 'spy', name: 'S&P 500（參考）', kind: '基準', ...al.bench.spy, excess: al.bench.spy.metrics.cagr - al.bench.ew.metrics.cagr }];
+}
+
+function alTable() {
+  const M = r => r.metrics;
+  table($('#al-table'), [
+    { k: 'name', label: '策略', asc: true, val: r => r.name, html: r => `<span style="display:inline-block;width:14px;border-top:3px solid ${alColor(r.id) || 'transparent'};vertical-align:middle;margin-right:8px"></span>${esc(r.name)}` },
+    { k: 'kind', label: '類型', asc: true, val: r => r.kind, html: r => `<span class="muted">${esc(r.kind)}</span>` },
+    { k: 'cagr', label: '年化報酬', r: 1, val: r => M(r).cagr, html: r => delta(M(r).cagr) },
+    { k: 'excess', label: '贏過等權重', r: 1, val: r => r.excess, html: r => r.id === 'ew' ? NA : delta(r.excess) },
+    { k: 'sharpe', label: 'Sharpe', r: 1, val: r => M(r).sharpe, html: r => fmt.num(M(r).sharpe) },
+    { k: 'mdd', label: '最大回撤', r: 1, val: r => M(r).mdd, html: r => fmt.pct0(M(r).mdd) },
+    { k: 'beat', label: '月勝率', r: 1, title: '單月報酬高於股票池等權重的比例', val: r => r.beat_months, html: r => fmt.pct0(r.beat_months, 0) },
+    { k: 'to', label: '年換手率', r: 1, asc: true, val: r => r.turnover, html: r => fmt.pct0(r.turnover, 0) },
+    { k: 'final', label: '1 萬美元變成', r: 1, val: r => M(r).total, html: r => '$' + Math.round(10000 * (1 + M(r).total)).toLocaleString('en-US') },
+  ], alRows(), state.alSort, { rerender: alTable });
+}
+
+function alYears() {
+  const R = alRows(), years = Object.keys(R[0].yearly);
+  const lastYear = D.alpha.end.slice(0, 4), partial = !D.alpha.end.endsWith('12-31');
+  const cell = v => {
+    if (!isNum(v)) return `<td class="r">${NA}</td>`;
+    const a = Math.min(Math.abs(v) / 0.4, 1) * 0.55;
+    return `<td class="r"><span style="background:color-mix(in srgb, var(--${v >= 0 ? 'up' : 'down'}) ${(a * 100).toFixed(0)}%, transparent)">${fmt.pct(v, 0)}</span></td>`;
+  };
+  $('#al-years').innerHTML = `<thead><tr><th>策略</th>${years.map(y => `<th class="r">${y}${y === lastYear && partial ? ' 至今' : ''}</th>`).join('')}</tr></thead><tbody>` +
+    R.map(s => `<tr><td>${esc(s.name)}</td>${years.map(y => cell(s.yearly[y])).join('')}</tr>`).join('') + '</tbody>';
+}
+
+/* ------------------------------------------------------------------ gurus */
 const GACT = { new: ['up', '▲ 新進'], add: ['up', '▲ 加碼'], trim: ['down', '▼ 減碼'], exit: ['down', '▼ 出清'], hold: ['muted', '不變'] };
 const gact = (a, chg) => { const g = GACT[a]; if (!g) return NA; return `<span class="${g[0]}">${g[1]}${isNum(chg) && a !== 'hold' ? ` ${fmt.pct(chg, 0)}` : ''}</span>`; };
 const fmtB = v => v >= 1e9 ? `$${(v / 1e9).toFixed(1)}B` : `$${(v / 1e6).toFixed(0)}M`;
@@ -504,7 +607,7 @@ function ptStrip(el, s) {
 }
 
 /* ------------------------------------------------------------------ routing & boot */
-const PAGES = { overview: renderOverview, analysts: renderAnalysts, gurus: renderGurus, gooaye: renderGooaye, backtest: renderBacktest, stock: renderStock };
+const PAGES = { overview: renderOverview, alpha: renderAlpha, analysts: renderAnalysts, gurus: renderGurus, gooaye: renderGooaye, backtest: renderBacktest, stock: renderStock };
 function route() {
   const [page, arg] = (location.hash.slice(1) || 'overview').split('/');
   const p = PAGES[page] ? page : 'overview';
@@ -594,6 +697,7 @@ async function boot() {
   }
   D.gurus = await fetch('data/gurus.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null);
   D.stocks.forEach(s => { s.gurus = s.gurus || []; });
+  D.alpha = await fetch('data/alpha.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null);
   D.gooaye = await fetch('data/gooaye.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null);
   const g = new Date(D.meta.generated);
   $('#stamp').textContent = `股價 ${D.meta.price_date} 收盤・更新於 ${g.toLocaleString('zh-TW', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}`;

@@ -12,6 +12,7 @@
     <a class="brand" href="#overview">美股研究台</a>
     <nav id="nav" aria-label="主選單">
       <a href="#overview">總覽</a>
+      <a href="#alpha">Alpha 選股</a>
       <a href="#analysts">分析師觀點</a>
       <a href="#gurus">名家持股</a>
       <a href="#gooaye">股癌</a>
@@ -57,6 +58,40 @@
         <div class="panel-h"><h2>各策略目前持有</h2><a href="#backtest">看回測</a></div>
         <div id="ov-signals"></div>
       </div>
+    </div>
+  </section>
+
+  <!-- Alpha 選股 -->
+  <section id="p-alpha" class="page" hidden>
+    <h1>Alpha 選股：十個策略，各挑十檔</h1>
+    <p class="lede" id="al-lede"></p>
+
+    <div class="panel">
+      <div class="panel-h"><h2>最多策略同時看好的個股</h2></div>
+      <p class="note">不同邏輯的策略選到同一檔，比單一策略的訊號可靠。列出被三個以上策略選中的個股；只算前九個策略，「綜合評分」另外標示。</p>
+      <div class="tbl-wrap"><table id="al-consensus" class="tbl"></table></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-h"><h2>各策略現在的前十名</h2></div>
+      <p class="note" id="al-picks-note"></p>
+      <div class="cards" id="al-cards"></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-h"><h2>五年回測：每月買進當時的前十名</h2></div>
+      <p class="note">期初 100，對數座標。灰線是「股票池等權重」，也就是不選股、全部都買的結果。最多同時比較 6 個策略。</p>
+      <div class="chips" id="al-chips"></div>
+      <div id="al-equity" class="chart"></div>
+      <div class="tbl-wrap"><table id="al-table" class="tbl"></table></div>
+      <p class="note">「贏過等權重」是年化報酬減去股票池等權重的年化報酬。「月勝率」是單月報酬高於等權重的月份比例，50% 代表跟丟銅板一樣。</p>
+      <h3>逐年報酬</h3>
+      <div class="tbl-wrap"><table id="al-years" class="tbl heat"></table></div>
+    </div>
+
+    <div class="panel caveat">
+      <h2>把這些名單當成線索，不是答案</h2>
+      <ul id="al-caveats"></ul>
     </div>
   </section>
 

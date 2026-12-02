@@ -3,9 +3,13 @@
 ## Current
 
 **Doing:** 網站已上線 https://xpick-ed.github.io/stock_analysis/ （repo 已改為公開，GitHub Pages 由 Actions 部署，
-交易日開盤前與收盤後各自動更新一次）。六個分頁：總覽、分析師觀點、名家持股（SEC 13F）、股癌、策略回測、個股。
+交易日開盤前與收盤後各自動更新一次）。七個分頁：總覽、Alpha 選股、分析師觀點、名家持股（SEC 13F）、股癌、策略回測、個股。
 
 **Next:**
+- Alpha 選股頁（`pipeline/alpha.py`）：十個選股規則各挑前 10 檔 + 五年回測，基準是股票池等權重。
+  規則是先選定再回測、全部照實列出（「接近 52 週新高」大輸）。加規則：在 `make_rules` 的 `base` 加一列。
+- 已向使用者提出但尚未做的「更專業」建議：擴大股票池到 S&P 500 並處理存活者偏差、每月把選股名單存檔做
+  實盤追蹤紀錄、自選股/持股頁、通知（升評或名單變動）、財報日與估值資料、PWA。等使用者挑。
 - 頁首有「立即更新」按鈕：用瀏覽器 localStorage 裡的 GitHub fine-grained 權杖（只給 stock_analysis、Actions 讀寫）
   觸發 workflow_dispatch，跑完自動重新載入。權杖不進 repo，每台裝置要各設定一次。
 - 排程（cron）到 2026-12-02 為止還沒有自己觸發過（12/2 13:00 UTC 那次沒跑；手動觸發與 push 觸發都正常）。

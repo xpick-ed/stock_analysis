@@ -8,6 +8,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from . import alpha as AL
 from . import analysts as A
 from . import backtest as B
 from . import gurus as G
@@ -148,6 +149,7 @@ def build():
         "meta.json": meta, "market.json": market, "stocks.json": stocks,
         "analysts.json": {"firms": firm_rows, "feed": feed},
         "backtest.json": B.run_all(prices, grades),
+        "alpha.json": AL.run(prices, grades),
     }
     if gurus:   # without fresh 13F data the previously published gurus.json is left in place
         files["gurus.json"] = {"managers": gurus["managers"]}

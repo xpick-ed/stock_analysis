@@ -41,3 +41,9 @@ repo 裡的 `site/data/` 是上次在本機執行 `./update.sh` 的結果。
 - **評等歷史**：2019 年以前不完整。
 
 加新策略：在 `pipeline/backtest.py` 寫一個回傳目標權重 DataFrame 的函式，加進 `STRATEGIES`。
+
+## Alpha 選股
+
+`pipeline/alpha.py` 定義十個選股規則（動能、趨勢、均值回歸、分析師三類訊號與綜合評分），
+每個規則各挑目前分數最高的 10 檔，並以「每月換股、隔日成交、單邊 0.1% 成本」回測五年，
+結果寫到 `site/data/alpha.json`。基準是股票池等權重，因為股票池本身有存活者偏差。
