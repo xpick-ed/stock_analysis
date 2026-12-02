@@ -202,3 +202,11 @@ h3 { font-size: 14px; font-weight: 700; margin: 22px 0 6px; color: var(--ink2); 
 .tbl th:first-child, .tbl td:first-child { position: sticky; left: 0; background: var(--surface); z-index: 1; }
 .tbl th:first-child { z-index: 2; }
 .tbl tbody tr.click:hover td:first-child { background: var(--wash); }
+
+/* ---------- gurus ---------- */
+.gurus { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 18px; margin-bottom: 18px; }
+.gurus .panel { margin: 0; }
+.gline { margin: 10px 0 0; font-size: 13px; }
+.guru .tbl td { white-space: normal; }
+.guru .tbl td.r { white-space: nowrap; }
+@media (max-width: 420px) { .gurus { grid-template-columns: 1fr; } }

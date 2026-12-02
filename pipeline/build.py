@@ -10,6 +10,7 @@ import pandas as pd
 
 from . import analysts as A
 from . import backtest as B
+from . import gurus as G
 from .config import SECTOR_ETFS, STOCKS
 from .fetch import CACHE
 
@@ -85,6 +86,11 @@ def build():
     mom = (pm.shift(1) / pm.shift(12) - 1).iloc[-1]
     mom_rank = mom.rank(ascending=False)
 
+    gurus = None
+    if (CACHE / "gurus.pkl").exists():
+        with open(CACHE / "gurus.pkl", "rb") as f:
+            gurus = G.summarize(pickle.load(f))
+
     stocks = []
     for sym in STOCKS:
         info = raw[sym]["info"]
@@ -111,6 +117,7 @@ def build():
             "net90": float(net90.get(sym, 0.0)),
             "eps_up30": up30, "eps_down30": down30,
             "views": v,
+            "gurus": gurus["by_ticker"].get(sym, []) if gurus else [],
         })
 
     recent = grades[grades["date"] >= asof - pd.Timedelta(days=45)].sort_values("date", ascending=False)
@@ -142,6 +149,8 @@ def build():
         "analysts.json": {"firms": firm_rows, "feed": feed},
         "backtest.json": B.run_all(prices, grades),
     }
+    if gurus:   # without fresh 13F data the previously published gurus.json is left in place
+        files["gurus.json"] = {"managers": gurus["managers"]}
     for name, obj in files.items():
         (OUT / name).write_text(json.dumps(clean(obj), ensure_ascii=False, separators=(",", ":")))
         print(f"{name}: {(OUT / name).stat().st_size / 1024:.0f} KB")

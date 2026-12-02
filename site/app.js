@@ -26,7 +26,7 @@ const state = {
   window: '10y',
   slots: ['mom', 'ew', '6040', 'trend', 'analyst', null],   // strategy id per colour slot
   stock: null,
-  stSort: { k: 'topUp', dir: -1 }, btSort: { k: 'cagr', dir: -1 }, firmSort: { k: 'rank', dir: 1 },
+  stSort: { k: 'topUp', dir: -1 }, guSort: { k: 'held', dir: -1 }, btSort: { k: 'cagr', dir: -1 }, firmSort: { k: 'rank', dir: 1 },
 };
 
 /* ------------------------------------------------------------------ helpers */
@@ -259,6 +259,49 @@ function firmTable() {
   table($('#firm-table'), cols, D.analysts.firms, state.firmSort, { rerender: firmTable });
 }
 
+/* ------------------------------------------------------------------ gurus (13F) */
+const GACT = { new: ['up', '▲ 新進'], add: ['up', '▲ 加碼'], trim: ['down', '▼ 減碼'], exit: ['down', '▼ 出清'], hold: ['muted', '不變'] };
+const gact = (a, chg) => { const g = GACT[a]; if (!g) return NA; return `<span class="${g[0]}">${g[1]}${isNum(chg) && a !== 'hold' ? ` ${fmt.pct(chg, 0)}` : ''}</span>`; };
+const fmtB = v => v >= 1e9 ? `$${(v / 1e9).toFixed(1)}B` : `$${(v / 1e6).toFixed(0)}M`;
+const personZh = p => p.split(' ')[0];
+
+function renderGurus() {
+  if (!D.gurus) { $('#gu-lede').textContent = '目前沒有 13F 資料，請執行 ./update.sh。'; return; }
+  const M = D.gurus.managers;
+  const periods = [...new Set(M.map(m => m.period))].sort();
+  $('#gu-lede').textContent = `${M.length} 位知名投資人向美國證管會申報的持股（13F），季底日 ${periods[periods.length - 1]}。看他們實際把錢放在哪，以及上一季買賣了什麼。`;
+
+  const rows = D.stocks.filter(s => s.gurus.length).map(s => {
+    const held = s.gurus.filter(g => g.action !== 'exit');
+    return { s, held: held.length, buy: s.gurus.filter(g => g.action === 'new' || g.action === 'add').length,
+      sell: s.gurus.filter(g => g.action === 'trim' || g.action === 'exit').length, who: held };
+  });
+  const cols = [
+    { k: 't', label: '個股', asc: true, val: r => r.s.t, html: r => `<span class="tk">${r.s.t}</span><span class="sub">${esc(r.s.name)}</span>` },
+    { k: 'held', label: '持有家數', r: 1, val: r => r.held + r.buy / 100, html: r => r.held },
+    { k: 'buy', label: '新進或加碼', r: 1, val: r => r.buy, html: r => r.buy ? `<span class="up">▲ ${r.buy}</span>` : '<span class="muted">0</span>' },
+    { k: 'sell', label: '減碼或出清', r: 1, val: r => r.sell, html: r => r.sell ? `<span class="down">▼ ${r.sell}</span>` : '<span class="muted">0</span>' },
+    { k: 'who', label: '持有者（佔其組合比例）', html: r => r.who.slice(0, 6).map(g => `<span class="hold">${esc(personZh(g.person))} ${(g.pct * 100).toFixed(g.pct < 0.01 ? 1 : 0)}%</span>`).join('') + (r.who.length > 6 ? `<span class="muted">…共 ${r.who.length} 家</span>` : '') },
+  ];
+  const draw = () => {
+    table($('#gu-table'), cols, rows, state.guSort, { rerender: draw, rowAttr: r => `class="click" data-t="${r.s.t}"` });
+    $('#gu-table').tBodies[0].onclick = e => { const tr = e.target.closest('tr[data-t]'); if (tr) location.hash = `#stock/${tr.dataset.t}`; };
+  };
+  draw();
+
+  const hname = h => h.t ? `<a class="tk" href="#stock/${h.t}">${h.t}</a> <span class="muted">${esc(h.name)}</span>` : esc(h.name);
+  $('#gu-cards').innerHTML = M.map(m => `
+    <div class="panel guru">
+      <h2>${esc(m.person)}</h2>
+      <p class="note">${esc(m.fund)}：${esc(m.desc)}。申報組合 ${fmtB(m.total)}，共 ${m.n} 檔，${m.filed} 公布。</p>
+      <table class="tbl"><thead><tr><th>前 10 大持股</th><th class="r">佔比</th><th class="r">上季變動</th></tr></thead><tbody>
+        ${m.top.slice(0, 10).map(h => `<tr><td>${hname(h)}</td><td class="r">${(h.pct * 100).toFixed(1)}%</td><td class="r">${gact(h.action, h.chg)}</td></tr>`).join('')}
+      </tbody></table>
+      ${m.new.length ? `<p class="gline"><span class="up">▲ 新進</span> ${m.new.map(h => `<span class="hold">${esc(h.t || h.name)}</span>`).join('')}</p>` : ''}
+      ${m.exits.length ? `<p class="gline"><span class="down">▼ 出清</span> ${m.exits.map(h => `<span class="hold">${esc(h.t || h.name)}</span>`).join('')}</p>` : ''}
+    </div>`).join('');
+}
+
 /* ------------------------------------------------------------------ backtest */
 const WINDOWS = [['10y', '10 年'], ['5y', '5 年'], ['3y', '3 年'], ['1y', '1 年']];
 const slotColor = id => id === 'spy' ? 'var(--bench)' : (i => i < 0 ? null : `var(${SERIES[i]})`)(state.slots.indexOf(id));
@@ -377,6 +420,10 @@ function renderStock(t) {
   lineChart($('#sk-price'), { label: `${s.t} 近一年股價`, dates, height: 240, series: [{ name: s.t, color: 'var(--s1)', values: s.spark }], fmtY: v => v.toFixed(0), fmtTip: v => fmt.price(v) });
 
   ptStrip($('#sk-pt'), s);
+  $('#sk-gurus').innerHTML = s.gurus.length
+    ? `<ul class="list">${s.gurus.map(g => `<li><strong>${esc(g.person)}</strong><span class="grow muted">${esc(g.fund)}</span>
+        <span class="num">${g.action === 'exit' ? '' : `佔組合 ${(g.pct * 100).toFixed(1)}%`}</span>${gact(g.action)}</li>`).join('')}</ul>`
+    : '<p class="note">本站追蹤的名家最新一季都沒有申報持有這檔股票。</p>';
   const cols = [
     { k: 'date', label: '日期', html: r => `<span class="num">${r.date.slice(2).replace(/-/g, '/')}</span>` },
     { k: 'firm', label: '券商', html: r => `${esc(r.firm)}${r.top ? ' <span class="badge">頂尖</span>' : ''}` },
@@ -421,7 +468,7 @@ function ptStrip(el, s) {
 }
 
 /* ------------------------------------------------------------------ routing & boot */
-const PAGES = { overview: renderOverview, analysts: renderAnalysts, backtest: renderBacktest, stock: renderStock };
+const PAGES = { overview: renderOverview, analysts: renderAnalysts, gurus: renderGurus, backtest: renderBacktest, stock: renderStock };
 function route() {
   const [page, arg] = (location.hash.slice(1) || 'overview').split('/');
   const p = PAGES[page] ? page : 'overview';
@@ -451,6 +498,8 @@ async function boot() {
     $('#stamp').textContent = '資料未載入';
     return;
   }
+  D.gurus = await fetch('data/gurus.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null);
+  D.stocks.forEach(s => { s.gurus = s.gurus || []; });
   const g = new Date(D.meta.generated);
   $('#stamp').textContent = `股價 ${D.meta.price_date} 收盤・更新於 ${g.toLocaleString('zh-TW', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}`;
   window.addEventListener('hashchange', route);

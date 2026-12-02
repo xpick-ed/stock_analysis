@@ -3,4 +3,5 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 uv run python -m pipeline.fetch
+uv run python -m pipeline.gurus || echo "13F fetch failed; keeping the previous gurus.json"
 uv run python -m pipeline.build

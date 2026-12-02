@@ -13,6 +13,7 @@
     <nav id="nav" aria-label="主選單">
       <a href="#overview">總覽</a>
       <a href="#analysts">分析師觀點</a>
+      <a href="#gurus">名家持股</a>
       <a href="#backtest">策略回測</a>
       <a href="#stock">個股</a>
     </nav>
@@ -96,6 +97,26 @@
     </div>
   </section>
 
+  <!-- 名家 -->
+  <section id="p-gurus" class="page" hidden>
+    <h1>名家持股</h1>
+    <p class="lede" id="gu-lede"></p>
+    <div class="panel">
+      <div class="panel-h"><h2>最多名家持有的個股</h2></div>
+      <div class="tbl-wrap tall"><table id="gu-table" class="tbl"></table></div>
+      <p class="note">只統計本站追蹤的個股。加碼、減碼以持股數變動超過 5% 為準。</p>
+    </div>
+    <div class="gurus" id="gu-cards"></div>
+    <div class="panel caveat">
+      <h2>13F 申報的限制</h2>
+      <ul>
+        <li><strong>有時間差。</strong>季底後最多 45 天才公布，你看到的是一個半月到四個半月前的持股，經理人可能早就賣了。</li>
+        <li><strong>只有美股多頭部位。</strong>看不到放空、現金、債券、海外掛牌股票；選擇權部位本站也不計入。</li>
+        <li><strong>佔比是佔 13F 申報組合的比例</strong>，不是佔基金總資產。</li>
+      </ul>
+    </div>
+  </section>
+
   <!-- 回測 -->
   <section id="p-backtest" class="page" hidden>
     <h1>策略回測</h1>
@@ -152,6 +173,10 @@
         <p class="note">每個點是一家券商的最新目標價，實心是頂尖券商，直線是現價。</p>
         <div id="sk-pt"></div>
       </div>
+    </div>
+    <div class="panel">
+      <div class="panel-h"><h2>持有這檔的名家</h2><a href="#gurus">看全部</a></div>
+      <div id="sk-gurus"></div>
     </div>
     <div class="panel">
       <div class="panel-h"><h2>各券商最新評等</h2></div>
