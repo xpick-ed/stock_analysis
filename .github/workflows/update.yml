@@ -1,12 +1,13 @@
 name: Update data and deploy site
 
 on:
-  # Uncomment once GitHub Pages is enabled (Settings -> Pages -> Source: GitHub Actions);
-  # until then the deploy job would fail on every scheduled run.
-  # schedule:
-  #   - cron: "0 13 * * 1-5"    # before the US open: overnight analyst actions
-  #   - cron: "30 22 * * 1-5"   # after the US close: final prices
+  schedule:
+    - cron: "0 13 * * 1-5"    # before the US open: overnight analyst actions
+    - cron: "30 22 * * 1-5"   # after the US close: final prices
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["site/**", "pipeline/**", ".github/workflows/update.yml"]
 
 permissions:
   contents: read
