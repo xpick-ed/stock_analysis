@@ -28,6 +28,7 @@ repo 裡的 `site/data/` 是上次在本機執行 `./update.sh` 的結果。
 | `pipeline/analysts.py` | 評等正規化、券商準確度評分、各股目前觀點 |
 | `pipeline/backtest.py` | 策略定義、逐日模擬器、績效指標 |
 | `pipeline/gurus.py` | 知名投資人的 SEC 13F 持股（名單在 `MANAGERS`）|
+| `pipeline/gooaye.py` | 股癌 Podcast 各集提到的個股（關鍵字比對非官方逐字稿，只留代號、次數與一句短引文）|
 | `pipeline/build.py` | 產生 `site/data/*.json` |
 | `site/` | 前端（原生 HTML/CSS/JS，無相依套件）|
 

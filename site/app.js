@@ -26,7 +26,7 @@ const state = {
   window: '10y',
   slots: ['mom', 'ew', '6040', 'trend', 'analyst', null],   // strategy id per colour slot
   stock: null,
-  stSort: { k: 'topUp', dir: -1 }, guSort: { k: 'held', dir: -1 }, btSort: { k: 'cagr', dir: -1 }, firmSort: { k: 'rank', dir: 1 },
+  stSort: { k: 'topUp', dir: -1 }, guSort: { k: 'held', dir: -1 }, gyRange: '10', btSort: { k: 'cagr', dir: -1 }, firmSort: { k: 'rank', dir: 1 },
 };
 
 /* ------------------------------------------------------------------ helpers */
@@ -302,6 +302,34 @@ function renderGurus() {
     </div>`).join('');
 }
 
+/* ------------------------------------------------------------------ gooaye podcast mentions */
+function renderGooaye() {
+  if (!D.gooaye) { $('#gy-lede').textContent = '目前沒有股癌資料，請執行 ./update.sh。'; return; }
+  const E = D.gooaye.episodes;
+  $('#gy-lede').textContent = `股癌 Podcast 最近 ${E.length} 集（EP${E[E.length - 1].n} 到 EP${E[0].n}，最新 ${E[0].date || ''}）裡，哪些個股被拿出來講、講了幾次。`;
+  seg($('#gy-range'), [['10', '近 10 集'], ['20', '近 20 集'], ['all', `全部 ${E.length} 集`]], state.gyRange, v => { state.gyRange = v; top(); });
+  const top = () => {
+    const eps = state.gyRange === 'all' ? E : E.slice(0, +state.gyRange);
+    const agg = {};
+    eps.forEach(e => e.mentions.forEach(m => { const a = agg[m.t] = agg[m.t] || { t: m.t, eps: 0, hits: 0, tracked: m.tracked }; a.eps++; a.hits += m.count; }));
+    const rows = Object.values(agg).sort((a, b) => b.eps - a.eps || b.hits - a.hits).slice(0, 15);
+    const max = rows.length ? rows[0].eps : 1;
+    $('#gy-top').innerHTML = rows.length ? `<div class="bars" style="--zero:0%">${rows.map(r => `
+      <div class="row" title="${r.t}：${r.eps} 集提到，共 ${r.hits} 次">
+        <span>${r.tracked ? `<a class="tk" href="#stock/${r.t}">${r.t}</a>` : `<span class="tk">${r.t}</span>`}</span>
+        <span class="track"><span class="bar gy" style="width:${(r.eps / max * 100).toFixed(1)}%"></span></span>
+        <span class="num" style="text-align:right">${r.eps} 集 <span class="muted">${r.hits} 次</span></span></div>`).join('')}</div>` : '<p class="note">這段期間沒有比對到個股。</p>';
+  };
+  top();
+
+  $('#gy-eps').innerHTML = E.map(e => `
+    <div class="gyep">
+      <div class="gyh"><span class="num muted">${fmt.md(e.date)}</span>
+        <a href="${esc(e.url)}" target="_blank" rel="noopener"><strong>EP${e.n}</strong> ${esc(e.title)}</a></div>
+      ${e.mentions.length ? e.mentions.map(m => `<details><summary><span class="hold">${esc(m.t)} <span class="muted">${m.count}</span></span></summary><p class="quote">「${esc(m.quote)}」</p></details>`).join('') : '<span class="muted">這集沒有比對到個股</span>'}
+    </div>`).join('');
+}
+
 /* ------------------------------------------------------------------ backtest */
 const WINDOWS = [['10y', '10 年'], ['5y', '5 年'], ['3y', '3 年'], ['1y', '1 年']];
 const slotColor = id => id === 'spy' ? 'var(--bench)' : (i => i < 0 ? null : `var(${SERIES[i]})`)(state.slots.indexOf(id));
@@ -419,6 +447,14 @@ function renderStock(t) {
   const dates = s.spark.map((_, i) => { const d = new Date(end); d.setDate(d.getDate() - Math.round((n - 1 - i) * 7.25)); return d.toISOString().slice(0, 10); });
   lineChart($('#sk-price'), { label: `${s.t} 近一年股價`, dates, height: 240, series: [{ name: s.t, color: 'var(--s1)', values: s.spark }], fmtY: v => v.toFixed(0), fmtTip: v => fmt.price(v) });
 
+  $('#sk-gooaye').innerHTML = (() => {
+    const eps = D.gooaye ? D.gooaye.episodes.map(e => ({ e, m: e.mentions.find(x => x.t === s.t) })).filter(x => x.m).slice(0, 6) : [];
+    return eps.length
+      ? `<ul class="list">${eps.map(({ e, m }) => `<li style="display:block"><span class="num muted">${fmt.md(e.date)}</span>
+          <a href="${esc(e.url)}" target="_blank" rel="noopener">EP${e.n} ${esc(e.title)}</a> <span class="muted">提到 ${m.count} 次</span>
+          <p class="quote">「${esc(m.quote)}」</p></li>`).join('')}</ul><p class="note">關鍵字比對，不代表看多或看空。</p>`
+      : '<p class="note">最近幾十集沒有比對到這檔股票。</p>';
+  })();
   ptStrip($('#sk-pt'), s);
   $('#sk-gurus').innerHTML = s.gurus.length
     ? `<ul class="list">${s.gurus.map(g => `<li><strong>${esc(g.person)}</strong><span class="grow muted">${esc(g.fund)}</span>
@@ -468,7 +504,7 @@ function ptStrip(el, s) {
 }
 
 /* ------------------------------------------------------------------ routing & boot */
-const PAGES = { overview: renderOverview, analysts: renderAnalysts, gurus: renderGurus, backtest: renderBacktest, stock: renderStock };
+const PAGES = { overview: renderOverview, analysts: renderAnalysts, gurus: renderGurus, gooaye: renderGooaye, backtest: renderBacktest, stock: renderStock };
 function route() {
   const [page, arg] = (location.hash.slice(1) || 'overview').split('/');
   const p = PAGES[page] ? page : 'overview';
@@ -500,6 +536,7 @@ async function boot() {
   }
   D.gurus = await fetch('data/gurus.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null);
   D.stocks.forEach(s => { s.gurus = s.gurus || []; });
+  D.gooaye = await fetch('data/gooaye.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null);
   const g = new Date(D.meta.generated);
   $('#stamp').textContent = `股價 ${D.meta.price_date} 收盤・更新於 ${g.toLocaleString('zh-TW', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}`;
   window.addEventListener('hashchange', route);

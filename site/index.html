@@ -14,6 +14,7 @@
       <a href="#overview">總覽</a>
       <a href="#analysts">分析師觀點</a>
       <a href="#gurus">名家持股</a>
+      <a href="#gooaye">股癌</a>
       <a href="#backtest">策略回測</a>
       <a href="#stock">個股</a>
     </nav>
@@ -117,6 +118,33 @@
     </div>
   </section>
 
+  <!-- 股癌 -->
+  <section id="p-gooaye" class="page" hidden>
+    <h1>股癌提到了誰</h1>
+    <p class="lede" id="gy-lede"></p>
+    <div class="panel">
+      <div class="panel-h">
+        <h2>最常被提到的個股</h2>
+        <div class="seg" id="gy-range" role="group" aria-label="範圍"></div>
+      </div>
+      <div id="gy-top"></div>
+    </div>
+    <div class="panel">
+      <div class="panel-h"><h2>各集提到的個股</h2></div>
+      <p class="note">點個股代號看那一集裡的一句原話；點集數標題到逐字稿網站讀全文。</p>
+      <div id="gy-eps"></div>
+    </div>
+    <div class="panel caveat">
+      <h2>這一頁的限制</h2>
+      <ul>
+        <li><strong>只是關鍵字比對，不判斷多空。</strong>「提到」不等於「看好」，他可能是在講風險、講笑話，或只是順口帶過。看法請回去聽原節目。</li>
+        <li><strong>逐字稿不是官方的。</strong>來源是粉絲經營的 <a href="https://whatmkreallysaid.com/" target="_blank" rel="noopener">whatmkreallysaid.com</a>，由 AI 聽寫，可能有錯字，也會比節目晚幾天更新。節目著作權屬股癌所有，本站只引用極短片段並連回原處。</li>
+        <li><strong>會漏掉綽號與沒列入的公司。</strong>只比對本站追蹤的個股加上少數常見名稱（如台積電）；業配段落已排除。</li>
+        <li>收聽原節目：<a href="https://linktr.ee/gooaye" target="_blank" rel="noopener">股癌傳送門</a>。</li>
+      </ul>
+    </div>
+  </section>
+
   <!-- 回測 -->
   <section id="p-backtest" class="page" hidden>
     <h1>策略回測</h1>
@@ -177,6 +205,10 @@
     <div class="panel">
       <div class="panel-h"><h2>持有這檔的名家</h2><a href="#gurus">看全部</a></div>
       <div id="sk-gurus"></div>
+    </div>
+    <div class="panel">
+      <div class="panel-h"><h2>股癌最近提到這檔的集數</h2><a href="#gooaye">看全部</a></div>
+      <div id="sk-gooaye"></div>
     </div>
     <div class="panel">
       <div class="panel-h"><h2>各券商最新評等</h2></div>
