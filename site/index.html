@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>美股研究台</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="#overview">美股研究台</a>
+    <nav id="nav" aria-label="主選單">
+      <a href="#overview">總覽</a>
+      <a href="#analysts">分析師觀點</a>
+      <a href="#backtest">策略回測</a>
+      <a href="#stock">個股</a>
+    </nav>
+    <div class="top-meta">
+      <span id="stamp">載入資料中…</span>
+      <button id="updown" type="button" title="切換漲跌顏色">漲綠跌紅</button>
+    </div>
+  </div>
+</header>
+
+<main id="app">
+  <!-- 總覽 -->
+  <section id="p-overview" class="page" hidden>
+    <h1>今天的美股，和華爾街怎麼看</h1>
+    <p class="lede" id="ov-lede"></p>
+    <div class="tiles" id="ov-indices"></div>
+
+    <div class="grid2">
+      <div class="panel">
+        <div class="panel-h">
+          <h2>類股表現</h2>
+          <div class="seg" id="ov-period" role="group" aria-label="期間"></div>
+        </div>
+        <div id="ov-sectors"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-h"><h2>頂尖券商最看好的個股</h2><a href="#analysts">看全部</a></div>
+        <p class="note">依歷史準確度排名前 15 的券商，其平均目標價相對現價的空間（至少 3 家覆蓋）。</p>
+        <div id="ov-toppicks"></div>
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div class="panel">
+        <div class="panel-h"><h2>最新升評與降評</h2><a href="#analysts">看全部</a></div>
+        <div id="ov-feed"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-h"><h2>各策略目前持有</h2><a href="#backtest">看回測</a></div>
+        <div id="ov-signals"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 分析師 -->
+  <section id="p-analysts" class="page" hidden>
+    <h1>分析師觀點</h1>
+    <p class="lede">華爾街共識、各家券商最新評等與目標價，以及哪些券商過去的判斷真的準。</p>
+
+    <div class="panel">
+      <div class="panel-h">
+        <h2>個股共識總表</h2>
+        <div class="filters">
+          <input id="st-q" type="search" placeholder="搜尋代號或名稱" aria-label="搜尋代號或名稱">
+          <select id="st-sector" aria-label="類股"></select>
+        </div>
+      </div>
+      <div class="tbl-wrap tall"><table id="st-table" class="tbl"></table></div>
+      <p class="note">點任一列看該股的各券商目標價。「頂尖券商」欄只計入準確度排名前 15 的券商在過去一年內的最新評等。</p>
+    </div>
+
+    <div class="grid2 wide-left">
+      <div class="panel">
+        <div class="panel-h">
+          <h2>近 45 天評等動態</h2>
+          <div class="filters">
+            <select id="fd-type" aria-label="動作類型">
+              <option value="chg">升評、降評、初次評等</option>
+              <option value="all">全部（含目標價調整）</option>
+            </select>
+            <label class="chk"><input id="fd-top" type="checkbox"> 只看頂尖券商</label>
+          </div>
+        </div>
+        <div class="tbl-wrap tall"><table id="fd-table" class="tbl"></table></div>
+      </div>
+      <div class="panel">
+        <div class="panel-h"><h2>券商準確度排名</h2></div>
+        <p class="note" id="firm-note"></p>
+        <div class="tbl-wrap tall"><table id="firm-table" class="tbl"></table></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 回測 -->
+  <section id="p-backtest" class="page" hidden>
+    <h1>策略回測</h1>
+    <p class="lede" id="bt-lede"></p>
+
+    <div class="panel">
+      <div class="panel-h">
+        <h2>資產成長曲線</h2>
+        <div class="seg" id="bt-window" role="group" aria-label="回測期間"></div>
+      </div>
+      <p class="note">期初 100，對數座標。最多同時比較 6 個策略，灰線是 S&amp;P 500。</p>
+      <div class="chips" id="bt-chips"></div>
+      <div id="bt-equity" class="chart"></div>
+      <h3>從高點回落幅度</h3>
+      <div id="bt-dd" class="chart"></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-h"><h2>績效比較</h2></div>
+      <div class="tbl-wrap"><table id="bt-table" class="tbl"></table></div>
+      <p class="note">Sharpe 與 Sortino 已扣除國庫券報酬。年換手率為單邊，100% 代表一年把整個組合換過一次。</p>
+    </div>
+
+    <div class="panel">
+      <div class="panel-h"><h2>逐年報酬</h2></div>
+      <div class="tbl-wrap"><table id="bt-years" class="tbl heat"></table></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-h"><h2>策略規則與目前持有</h2></div>
+      <div class="cards" id="bt-cards"></div>
+    </div>
+
+    <div class="panel caveat">
+      <h2>讀這些數字前要知道的事</h2>
+      <ul id="bt-caveats"></ul>
+    </div>
+  </section>
+
+  <!-- 個股 -->
+  <section id="p-stock" class="page" hidden>
+    <div class="stock-head">
+      <select id="sk-select" aria-label="選擇個股"></select>
+      <h1 id="sk-title"></h1>
+    </div>
+    <div class="tiles" id="sk-stats"></div>
+    <div class="grid2">
+      <div class="panel">
+        <div class="panel-h"><h2>近一年股價</h2></div>
+        <div id="sk-price" class="chart"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-h"><h2>各券商目標價</h2></div>
+        <p class="note">每個點是一家券商的最新目標價，實心是頂尖券商，直線是現價。</p>
+        <div id="sk-pt"></div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-h"><h2>各券商最新評等</h2></div>
+      <div class="tbl-wrap"><table id="sk-views" class="tbl"></table></div>
+    </div>
+  </section>
+
+  <p id="err" class="err" hidden></p>
+</main>
+
+<footer class="foot">
+  <p>資料來源：Yahoo Finance。本站為個人研究工具，內容不構成投資建議；回測績效不代表未來報酬。</p>
+</footer>
+<script src="app.js"></script>
+</body>
+</html>
